@@ -9,20 +9,41 @@ class ProductoController extends Controller
 {
     public function index()
     {
-        return response()->json(
-            Producto::all(),
-            200
-        );
+        $productos = Producto::all()->map(function ($producto) {
+
+            $producto->imagen_url = $producto->imagen
+                ? asset('storage/' . $producto->imagen)
+                : null;
+
+            return $producto;
+        });
+
+        return response()->json($productos);
     }
 
     public function store(Request $request)
     {
-        $producto = Producto::create($request->all());
+        $request->validate([
 
-        return response()->json(
-            $producto,
-            201
-        );
+            'nombre' => 'required|string',
+            'precio' => 'required|numeric',
+            'imagen' => 'nullable|image|mimes:jpg,png,webp,jpeg|max:2048',
+        ]);
+
+        $data = $request->except('imagen');
+
+        if ($request->hasFile('imagen')) {
+
+            $data['imagen'] = $request
+                ->file('imagen')
+                ->store('productos', 'public');
+        }
+
+        $producto = Producto::create($data);
+
+        return response()->json([
+            'producto' => $producto
+        ]);
     }
 
     public function show(string $id)
